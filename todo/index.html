@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Todo</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #f0f2f5;
+  color: #1a1a2e;
+  display: flex;
+  justify-content: center;
+  padding: 60px 20px;
+  min-height: 100vh;
+}
+
+.app {
+  width: 100%;
+  max-width: 480px;
+}
+
+h1 {
+  text-align: center;
+  font-size: 28px;
+  font-weight: 700;
+  color: #1a1a2e;
+  margin-bottom: 32px;
+  letter-spacing: -0.5px;
+}
+
+.todo-input-wrap {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.todo-input-wrap input {
+  flex: 1;
+  padding: 12px 16px;
+  border: 2px solid #e2e4e9;
+  border-radius: 10px;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.todo-input-wrap input:focus {
+  border-color: #5b6af0;
+}
+
+.todo-input-wrap button {
+  padding: 12px 24px;
+  background: #5b6af0;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.todo-input-wrap button:hover { background: #4a56d4; }
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.filters {
+  display: flex;
+  gap: 4px;
+  background: #e2e4e9;
+  border-radius: 8px;
+  padding: 3px;
+}
+
+.filters button {
+  padding: 6px 14px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  color: #666;
+  transition: all 0.15s;
+}
+
+.filters button.active {
+  background: #fff;
+  color: #1a1a2e;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+.clear-btn {
+  padding: 6px 12px;
+  border: none;
+  background: transparent;
+  color: #e74c3c;
+  font-size: 13px;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+
+.clear-btn:hover { background: #fde8e8; }
+
+.stats {
+  font-size: 13px;
+  color: #888;
+  margin-bottom: 12px;
+}
+
+.todo-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.todo-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  transition: box-shadow 0.2s;
+}
+
+.todo-item:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+
+.todo-item.completed .todo-text {
+  text-decoration: line-through;
+  color: #b0b0b0;
+}
+
+.checkbox {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #d0d0d0;
+  flex-shrink: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.checkbox:hover { border-color: #5b6af0; }
+
+.todo-item.completed .checkbox {
+  background: #5b6af0;
+  border-color: #5b6af0;
+}
+
+.checkbox::after {
+  content: '';
+  width: 6px;
+  height: 10px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translateY(-1px);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.todo-item.completed .checkbox::after { opacity: 1; }
+
+.todo-text {
+  flex: 1;
+  font-size: 15px;
+  word-break: break-word;
+}
+
+.delete-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: #ccc;
+  cursor: pointer;
+  border-radius: 6px;
+  font-size: 18px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+
+.delete-btn:hover {
+  background: #fde8e8;
+  color: #e74c3c;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 48px 20px;
+  color: #b0b0b0;
+  font-size: 15px;
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <h1>📋 待办事项</h1>
+
+  <div class="todo-input-wrap">
+    <input id="todoInput" type="text" placeholder="添加新任务..." autofocus>
+    <button id="addBtn">添加</button>
+  </div>
+
+  <div class="toolbar">
+    <div class="filters">
+      <button class="filter-btn active" data-filter="all">全部</button>
+      <button class="filter-btn" data-filter="active">未完成</button>
+      <button class="filter-btn" data-filter="completed">已完成</button>
+    </div>
+    <button class="clear-btn" id="clearBtn">清空已完成</button>
+  </div>
+
+  <div class="stats" id="stats"></div>
+  <ul class="todo-list" id="todoList"></ul>
+</div>
+
+<script>
+const STORAGE_KEY = 'todos';
+
+let todos = [];
+let filter = 'all';
+
+const todoInput = document.getElementById('todoInput');
+const addBtn = document.getElementById('addBtn');
+const todoList = document.getElementById('todoList');
+const stats = document.getElementById('stats');
+const clearBtn = document.getElementById('clearBtn');
+const filterBtns = document.querySelectorAll('.filter-btn');
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    todos = raw ? JSON.parse(raw) : [];
+  } catch {
+    todos = [];
+  }
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+}
+
+function render() {
+  const filtered = filter === 'active'
+    ? todos.filter(t => !t.done)
+    : filter === 'completed'
+      ? todos.filter(t => t.done)
+      : todos;
+
+  todoList.innerHTML = '';
+
+  if (filtered.length === 0) {
+    const state = filter === 'active' ? '没有未完成的任务' : filter === 'completed' ? '还没有完成任何任务' : '还没有任务，添加一个吧';
+    todoList.innerHTML = `<div class="empty-state">${state}</div>`;
+  } else {
+    filtered.forEach(todo => {
+      const li = document.createElement('li');
+      li.className = `todo-item${todo.done ? ' completed' : ''}`;
+      li.innerHTML = `
+        <div class="checkbox" data-id="${todo.id}"></div>
+        <span class="todo-text">${escapeHtml(todo.text)}</span>
+        <button class="delete-btn" data-id="${todo.id}">&times;</button>
+      `;
+      todoList.appendChild(li);
+    });
+  }
+
+  const activeCount = todos.filter(t => !t.done).length;
+  stats.textContent = activeCount === 0 ? '全部完成! 🎉' : `${activeCount} 项待完成`;
+
+  clearBtn.style.display = todos.some(t => t.done) ? '' : 'none';
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function addTodo() {
+  const text = todoInput.value.trim();
+  if (!text) return;
+  todos.unshift({ id: Date.now(), text, done: false });
+  todoInput.value = '';
+  save();
+  render();
+}
+
+function toggleTodo(id) {
+  const todo = todos.find(t => t.id === id);
+  if (todo) {
+    todo.done = !todo.done;
+    save();
+    render();
+  }
+}
+
+function deleteTodo(id) {
+  todos = todos.filter(t => t.id !== id);
+  save();
+  render();
+}
+
+function clearCompleted() {
+  todos = todos.filter(t => !t.done);
+  save();
+  render();
+}
+
+function setFilter(f) {
+  filter = f;
+  filterBtns.forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+  render();
+}
+
+addBtn.addEventListener('click', addTodo);
+todoInput.addEventListener('keydown', e => { if (e.key === 'Enter') addTodo(); });
+
+todoList.addEventListener('click', e => {
+  const checkbox = e.target.closest('.checkbox');
+  const deleteBtn = e.target.closest('.delete-btn');
+  const id = Number(checkbox?.dataset.id || deleteBtn?.dataset.id);
+  if (!id) return;
+  if (checkbox) toggleTodo(id);
+  if (deleteBtn) deleteTodo(id);
+});
+
+clearBtn.addEventListener('click', clearCompleted);
+
+filterBtns.forEach(b => {
+  b.addEventListener('click', () => setFilter(b.dataset.filter));
+});
+
+load();
+render();
+</script>
+
+</body>
+</html>
